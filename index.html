@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="tng">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STARFLEET LCARS // ST:LV 2027 COMMAND</title>
+  <style>
+    @font-face {
+      font-family: 'AntonioLCARS';
+      src: url('./assets/Antonio-Regular.woff2') format('woff2'),
+           url('./assets/Antonio-Regular.woff') format('woff');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'AntonioLCARS';
+      src: url('./assets/Antonio-Bold.woff2') format('woff2'),
+           url('./assets/Antonio-Bold.woff') format('woff');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root,
+    [data-theme="tng"] {
+      --bg-void: #000000;
+      --bg-panel: #090b10;
+      --lcars-primary: #FF9933;
+      --lcars-secondary: #CC99CC;
+      --lcars-accent: #99CCFF;
+      --lcars-warm: #FFCC99;
+      --lcars-text: #FFCC66;
+      --lcars-bright: #F5F6FA;
+      --lcars-alert: #CC2233;
+      --lcars-ok: #77DD99;
+      --frame-thick: 96px;
+      --frame-thin: 22px;
+      --radius-pill: 999px;
+      --radius-elbow: 44px;
+    }
+
+    [data-theme="ds9"] {
+      --bg-void: #000000;
+      --bg-panel: #0b0908;
+      --lcars-primary: #BB4411;
+      --lcars-secondary: #6688CC;
+      --lcars-accent: #CC6666;
+      --lcars-warm: #FFCC99;
+      --lcars-text: #FF9933;
+      --lcars-bright: #F5F6FA;
+      --lcars-alert: #FF3300;
+      --lcars-ok: #88CC88;
+    }
+
+    [data-theme="voyager"] {
+      --bg-void: #000000;
+      --bg-panel: #080a10;
+      --lcars-primary: #FFBB33;
+      --lcars-secondary: #2288FF;
+      --lcars-accent: #55A7FF;
+      --lcars-warm: #FB9004;
+      --lcars-text: #828CAD;
+      --lcars-bright: #F5F6FA;
+      --lcars-alert: #FF3300;
+      --lcars-ok: #66E0A3;
+    }
+
+    [data-theme="nemesis"] {
+      --bg-void: #000000;
+      --bg-panel: #070912;
+      --lcars-primary: #2255FF;
+      --lcars-secondary: #1111EE;
+      --lcars-accent: #88BBFF;
+      --lcars-warm: #FF8833;
+      --lcars-text: #88BBFF;
+      --lcars-bright: #F5F6FA;
+      --lcars-alert: #CC2233;
+      --lcars-ok: #70E0B0;
+    }
+
+    [data-theme="picard"] {
+      --bg-void: #080C12;
+      --bg-panel: #0e1520;
+      --lcars-primary: #37A6D1;
+      --lcars-secondary: #1C3C55;
+      --lcars-accent: #41C4F7;
+      --lcars-warm: #6D748C;
+      --lcars-text: #41C4F7;
+      --lcars-bright: #F3F4F7;
+      --lcars-alert: #E7442A;
+      --lcars-ok: #58D6A2;
+    }
+
+    [data-theme="lower-decks"] {
+      --bg-void: #000000;
+      --bg-panel: #0d0907;
+      --lcars-primary: #FF4400;
+      --lcars-secondary: #FFAA44;
+      --lcars-accent: #FF7700;
+      --lcars-warm: #FFCC99;
+      --lcars-text: #FFEECC;
+      --lcars-bright: #FFEECC;
+      --lcars-alert: #FF2200;
+      --lcars-ok: #88E588;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg-void);
+      color: var(--lcars-bright);
+      font-family: 'AntonioLCARS', 'Arial Narrow', 'Roboto Condensed', sans-serif;
+      letter-spacing: 0.04em;
+      min-height: 100vh;
+    }
+
+    .lcars-app {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      gap: 10px;
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--lcars-primary);
+      color: #000000;
+      border-radius: var(--radius-pill) 24px 24px var(--radius-pill);
+      padding: 10px 18px;
+      font-weight: 700;
+    }
+
+    .brand-title {
+      font-size: clamp(1.3rem, 2.5vw, 2rem);
+      text-transform: uppercase;
+      line-height: 1;
+    }
+
+    .top-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .lcars-select,
+    .lcars-pill {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 7px 14px;
+      cursor: pointer;
+      transition: filter 0.15s ease, transform 0.08s ease;
+    }
+
+    .lcars-pill:active { transform: scale(0.98); }
+    .lcars-pill:hover { filter: brightness(1.08); }
+
+    .lcars-select {
+      background: #000000;
+      color: var(--lcars-bright);
+      border: 2px solid #000000;
+    }
+
+    .pill-secondary { background: var(--lcars-secondary); color: #000000; }
+    .pill-accent { background: var(--lcars-accent); color: #000000; }
+    .pill-warm { background: var(--lcars-warm); color: #000000; }
+    .pill-alert { background: var(--lcars-alert); color: #FFFFFF; }
+    .pill-ghost {
+      background: #000000;
+      color: var(--lcars-primary);
+      border: 2px solid var(--lcars-primary);
+    }
+
+    .nav-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .nav-btn {
+      font-family: inherit;
+      font-size: 1.02rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      background: var(--lcars-secondary);
+      color: #000000;
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 9px 20px;
+      cursor: pointer;
+    }
+
+    .nav-btn.active {
+      background: var(--lcars-accent);
+      outline: 2px solid var(--lcars-bright);
+    }
+
+    .sync-status {
+      margin-left: auto;
+      font-size: 0.92rem;
+      color: var(--lcars-text);
+      text-transform: uppercase;
+    }
+
+    .lcars-frame {
+      display: grid;
+      grid-template-columns: var(--frame-thick) 1fr;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .left-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .elbow-cap {
+      height: 54px;
+      background: var(--lcars-primary);
+      border-bottom-left-radius: var(--radius-elbow);
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 6px 10px;
+      color: #000000;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    .rail-block {
+      min-height: 76px;
+      border-radius: 6px 18px 18px 6px;
+      padding: 8px;
+      color: #000000;
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      text-align: right;
+    }
+
+    .viewport {
+      border-top: var(--frame-thin) solid var(--lcars-primary);
+      border-top-left-radius: 26px;
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .view-section { display: none; }
+    .view-section.active { display: flex; flex-direction: column; gap: 16px; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .lcars-card {
+      background: var(--bg-panel);
+      border-left: 8px solid var(--lcars-accent);
+      border-radius: 4px 16px 16px 4px;
+      padding: 14px 16px;
+    }
+
+    .card-title {
+      margin: 0 0 8px 0;
+      font-size: 1.25rem;
+      text-transform: uppercase;
+      color: var(--lcars-primary);
+    }
+
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 700;
+      color: var(--lcars-text);
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 0.95rem;
+      color: var(--lcars-bright);
+      opacity: 0.85;
+      text-transform: uppercase;
+    }
+
+    .quest-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-panel);
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .filter-group, .quest-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .lcars-input {
+      font-family: inherit;
+      font-size: 1rem;
+      background: #000000;
+      color: var(--lcars-bright);
+      border: 2px solid var(--lcars-secondary);
+      border-radius: var(--radius-pill);
+      padding: 7px 14px;
+    }
+
+    .quest-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quest-item {
+      display: grid;
+      grid-template-columns: auto 52px 1fr auto;
+      gap: 12px;
+      align-items: center;
+      background: var(--bg-panel);
+      border-left: 8px solid var(--lcars-primary);
+      border-radius: 4px 16px 16px 4px;
+      padding: 10px 14px;
+    }
+
+    .quest-item.completed {
+      opacity: 0.62;
+      border-left-color: var(--lcars-ok);
+    }
+
+    .quest-item.completed .quest-name {
+      text-decoration: line-through;
+    }
+
+    .quest-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #141824;
+      border: 2px solid var(--lcars-secondary);
+    }
+
+    .quest-avatar-placeholder {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      background: var(--lcars-secondary);
+      color: #000000;
+      font-weight: 700;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quest-check {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--lcars-primary);
+      cursor: pointer;
+    }
+
+    .quest-name {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--lcars-bright);
+    }
+
+    .quest-meta {
+      font-size: 0.92rem;
+      color: var(--lcars-text);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .quest-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .alert-banner {
+      display: none;
+      background: var(--lcars-alert);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+      text-transform: uppercase;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .alert-banner.active { display: flex; }
+
+    @media (max-width: 720px) {
+      .lcars-frame { grid-template-columns: 1fr; }
+      .left-rail { flex-direction: row; overflow-x: auto; }
+      .elbow-cap { min-width: 84px; border-radius: var(--radius-pill); height: 42px; align-items: center; }
+      .rail-block { min-width: 90px; min-height: 42px; border-radius: var(--radius-pill); align-items: center; }
+      .quest-item { grid-template-columns: auto 48px 1fr; }
+      .quest-actions { grid-column: 1 / -1; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <div class="lcars-app">
+    <header class="top-bar">
+      <div class="brand-title">USS STLV-2027 // LCARS COMMAND</div>
+      <div class="top-controls">
+        <label for="themeSelect" class="lcars-pill pill-ghost">ERA</label>
+        <select id="themeSelect" class="lcars-select" aria-label="Federation Era Theme">
+          <option value="tng">Classic / TNG</option>
+          <option value="ds9">DS9</option>
+          <option value="voyager">Voyager</option>
+          <option value="nemesis">First Contact / Nemesis</option>
+          <option value="picard">Picard</option>
+          <option value="lower-decks">Lower Decks</option>
+        </select>
+        <button id="authBtn" class="lcars-pill pill-accent" type="button">SIGN IN (GOOGLE)</button>
+        <button id="soundToggleBtn" class="lcars-pill pill-secondary" type="button">AUDIO: ON</button>
+        <button id="voiceToggleBtn" class="lcars-pill pill-warm" type="button">COMPUTER VOICE: ON</button>
+        <button id="alertToggleBtn" class="lcars-pill pill-alert" type="button">RED ALERT</button>
+      </div>
+    </header>
+
+    <div id="alertBanner" class="alert-banner" role="alert">
+      <span>RED ALERT // PRIORITY CONVENTION / CREW ALERT ACTIVE — ST:LV 2027</span>
+      <button id="dismissAlertBtn" class="lcars-pill pill-ghost" type="button">STAND DOWN</button>
+    </div>
+
+    <nav class="nav-strip" aria-label="Primary LCARS Views">
+      <button class="nav-btn active" data-view="home" type="button">01 // HOME BRIDGE</button>
+      <button class="nav-btn" data-view="quests" type="button">02 // ST:LV 2027 QUEST ROSTER</button>
+      <span id="syncStatusText" class="sync-status">SYNC: READY</span>
+    </nav>
+
+    <div class="lcars-frame">
+      <aside class="left-rail" aria-hidden="true">
+        <div class="elbow-cap">LCARS 26</div>
+        <div class="rail-block" style="background: var(--lcars-secondary);">RIO LV</div>
+        <div class="rail-block" style="background: var(--lcars-accent);">AUG 04–08</div>
+        <div class="rail-block" style="background: var(--lcars-warm);">CREW SYNC</div>
+      </aside>
+
+      <main class="viewport">
+        <!-- MODULE 1: HOME / LANDING PAGE -->
+        <section id="view-home" class="view-section active">
+          <div class="lcars-card">
+            <h1 class="card-title">COMMAND BRIDGE // STAR TREK: LAS VEGAS 2027 (ST:LV 61)</h1>
+            <p style="margin: 0; color: var(--lcars-bright); font-size: 1.08rem;">
+              Venue: <strong>Rio Hotel &amp; Casino, Las Vegas, NV</strong> &bull;
+              Window: <strong>August 4–8, 2027</strong> &bull;
+              Crew Link: <strong id="crewUserLabel">Local / Guest Mode</strong>
+            </p>
+          </div>
+
+          <div class="grid-3">
+            <div class="lcars-card">
+              <div class="stat-label">DAYS TO LAUNCH (AUG 4, 2027)</div>
+              <div id="daysToCon" class="stat-value">--</div>
+            </div>
+            <div class="lcars-card" style="border-left-color: var(--lcars-primary);">
+              <div class="stat-label">QUESTS COMPLETED</div>
+              <div id="homeQuestProgress" class="stat-value">0 / 0</div>
+            </div>
+            <div class="lcars-card" style="border-left-color: var(--lcars-warm);">
+              <div class="stat-label">EST. PHOTO-OP ALLOCATION</div>
+              <div id="homeQuestBudget" class="stat-value">$0</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="lcars-card">
+              <h2 class="card-title">BRIDGE CONTROLS</h2>
+              <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <button id="goQuestsBtn" class="lcars-pill pill-accent" type="button">OPEN QUEST ROSTER</button>
+                <button id="homeSyncBtn" class="lcars-pill pill-secondary" type="button">SYNC CREATION ROSTER</button>
+                <button id="testBeepBtn" class="lcars-pill pill-warm" type="button">TEST UI BEEP</button>
+                <button id="testVoiceBtn" class="lcars-pill pill-ghost" type="button">TEST COMPUTER VOICE</button>
+              </div>
+            </div>
+
+            <div class="lcars-card" style="border-left-color: var(--lcars-secondary);">
+              <h2 class="card-title">ROSTER FEED &amp; FIRESTORE STATUS</h2>
+              <p id="lastFeedTimestamp" style="margin: 0; color: var(--lcars-text); font-size: 1rem;">
+                Connected to Google Sheets Apps Script JSON feed &amp; Firebase project <code>stlv-2027-lcars-bridge</code>.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- MODULE 2: QUEST ROSTER / LIST -->
+        <section id="view-quests" class="view-section">
+          <div class="quest-toolbar">
+            <div class="filter-group">
+              <button class="lcars-pill pill-accent quest-filter" data-filter="all" type="button">ALL GUESTS</button>
+              <button class="lcars-pill pill-secondary quest-filter" data-filter="open" type="button">ACTIVE</button>
+              <button class="lcars-pill pill-warm quest-filter" data-filter="done" type="button">COMPLETED</button>
+              <input id="questSearch" class="lcars-input" type="search" placeholder="Search guest, character, day, series..." aria-label="Search quest roster" />
+            </div>
+            <div class="filter-group">
+              <button id="rosterSyncBtn" class="lcars-pill pill-accent" type="button">SYNC SHEET NOW</button>
+              <button id="exportQuestsBtn" class="lcars-pill pill-secondary" type="button">EXPORT JSON</button>
+            </div>
+          </div>
+
+          <form id="questForm" class="quest-form">
+            <input id="questTitle" class="lcars-input" type="text" placeholder="Custom Quest / Guest" required />
+            <input id="questDay" class="lcars-input" type="text" placeholder="Day (e.g., Sat)" style="max-width: 140px;" />
+            <input id="questType" class="lcars-input" type="text" placeholder="Details (Photo / Auto)" style="max-width: 190px;" />
+            <input id="questCost" class="lcars-input" type="number" min="0" step="1" placeholder="Est. $" style="max-width: 110px;" />
+            <button class="lcars-pill pill-accent" type="submit">+ ADD QUEST</button>
+          </form>
+
+          <div id="questList" class="quest-list"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot,
+      enableIndexedDbPersistence
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const ROSTER_FEED_URL = "https://script.google.com/macros/s/AKfycbwzDuY35a4yIKmrBXpnwleRodoWex-4w_89UQ8EzFzT1qeul-MVpDS2vV4sH8y93D2jeQ/exec";
+    const STORAGE_KEY = "stlv2027_lcars_quests_v2";
+    const PREFS_KEY = "stlv2027_lcars_prefs_v2";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4V59Kn-dpf7go0wep6Tgb4FoUKI_45eo",
+      authDomain: "stlv-2027-lcars-bridge.firebaseapp.com",
+      projectId: "stlv-2027-lcars-bridge",
+      storageBucket: "stlv-2027-lcars-bridge.firebasestorage.app",
+      messagingSenderId: "857731480193",
+      appId: "1:857731480193:web:5cb26113be0b157a3a2b80"
+    };
+
+    const SOUND_MAP = {
+      "ui-tap": "./assets/beep1.mp3",
+      "ui-tab": "./assets/beep2.mp3",
+      "ui-alert": "./assets/beep4.mp3",
+      "voice-boot": "./assets/ComputerComm.mp3",
+      "voice-alert": "./assets/ComputerComm.mp3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+    enableIndexedDbPersistence(db).catch(() => {});
+
+    let currentUser = null;
+    let unsubscribeQuestsDoc = null;
+    let unsubscribeBridgeDoc = null;
+
+    let state = {
+      theme: "tng",
+      soundOn: true,
+      voiceOn: true,
+      redAlert: false,
+      filter: "all",
+      search: "",
+      quests: []
+    };
+
+    function setSyncStatus(msg) {
+      const el = document.getElementById("syncStatusText");
+      if (el) el.textContent = msg;
+    }
+
+    function playSoundEvent(eventKey) {
+      if (!state.soundOn) return;
+      if (eventKey.startsWith("voice-") && !state.voiceOn) return;
+      const src = SOUND_MAP[eventKey];
+      if (!src) return;
+      try {
+        const audio = new Audio(src);
+        audio.play().catch(() => {});
+      } catch (_) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
+    function decodeEntities(str) {
+      const txt = document.createElement("textarea");
+      txt.innerHTML = String(str || "");
+      return txt.value;
+    }
+
+    function loadLocalState() {
+      try {
+        const prefs = JSON.parse(localStorage.getItem(PREFS_KEY) || "{}");
+        state.theme = prefs.theme || "tng";
+        state.soundOn = prefs.soundOn !== undefined ? prefs.soundOn : true;
+        state.voiceOn = prefs.voiceOn !== undefined ? prefs.voiceOn : true;
+        state.redAlert = Boolean(prefs.redAlert);
+      } catch (_) {}
+
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+        if (Array.isArray(saved)) state.quests = saved;
+      } catch (_) {}
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(PREFS_KEY, JSON.stringify({
+        theme: state.theme,
+        soundOn: state.soundOn,
+        voiceOn: state.voiceOn,
+        redAlert: state.redAlert
+      }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.quests));
+    }
+
+    async function pushBridgeStateToFirestore() {
+      if (!currentUser) return;
+      try {
+        await setDoc(doc(db, "stlv2027", "bridgeState"), {
+          theme: state.theme,
+          redAlert: state.redAlert,
+          updatedBy: currentUser.email || currentUser.uid,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (_) {}
+    }
+
+    async function pushQuestsToFirestore() {
+      if (!currentUser) return;
+      try {
+        await setDoc(doc(db, "stlv2027", "sharedQuests"), {
+          quests: state.quests,
+          updatedBy: currentUser.email || currentUser.uid,
+          updatedAt: Date.now()
+        });
+      } catch (_) {}
+    }
+
+    function startFirestoreListeners() {
+      if (unsubscribeBridgeDoc) unsubscribeBridgeDoc();
+      if (unsubscribeQuestsDoc) unsubscribeQuestsDoc();
+
+      unsubscribeBridgeDoc = onSnapshot(doc(db, "stlv2027", "bridgeState"), (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        const alertChanged = Boolean(d.redAlert) !== state.redAlert;
+        if (d.theme) state.theme = d.theme;
+        state.redAlert = Boolean(d.redAlert);
+        saveLocalState();
+        applyChrome();
+        if (alertChanged && state.redAlert) {
+          playSoundEvent("ui-alert");
+          playSoundEvent("voice-alert");
+        }
+      });
+
+      unsubscribeQuestsDoc = onSnapshot(doc(db, "stlv2027", "sharedQuests"), (snap) => {
+        if (!snap.exists()) return;
+        const d = snap.data();
+        if (Array.isArray(d.quests) && d.quests.length) {
+          state.quests = d.quests;
+          saveLocalState();
+          renderQuests();
+          setSyncStatus("SYNC: FIRESTORE LIVE");
+        }
+      });
+    }
+
+    async function syncFromSheetFeed() {
+      setSyncStatus("SYNC: FETCHING SHEET...");
+      try {
+        const res = await fetch(ROSTER_FEED_URL, { cache: "no-store" });
+        const data = await res.json();
+        if (!data || !Array.isArray(data.guests)) {
+          setSyncStatus("SYNC: INVALID FEED");
+          return;
+        }
+
+        const prevById = new Map(state.quests.map(q => [q.id, q]));
+
+        state.quests = data.guests.map((g, idx) => {
+          const id = g.id || `sheet-${idx}`;
+          const existing = prevById.get(id);
+          const cleanGuest = decodeEntities(g.guest_name);
+          const cleanChar = decodeEntities(g.character);
+          const cleanSeries = decodeEntities(g.series || "Star Trek");
+          const cleanDays = decodeEntities(g.appearance_days || "TBD");
+          const cleanAuto = decodeEntities(g.autograph_info || "Check Creation");
+          const photoCost = Number(g.photo_op_price) || 0;
+
+          return {
+            id,
+            title: `${cleanGuest}${cleanChar && cleanChar !== "TBD" ? ` (${cleanChar})` : ""}`,
+            guestName: cleanGuest,
+            series: cleanSeries,
+            day: cleanDays,
+            type: `Photo $${photoCost} / Auto: ${cleanAuto}`,
+            cost: photoCost,
+            headshotUrl: g.headshot_url || "",
+            assignedTo: g.assigned_to || "Tim & Jared",
+            done: existing ? Boolean(existing.done) : String(g.quest_status || "").toLowerCase() === "completed"
+          };
+        });
+
+        saveLocalState();
+        await pushQuestsToFirestore();
+        renderQuests();
+
+        const ts = data.updated ? new Date(data.updated).toLocaleTimeString() : new Date().toLocaleTimeString();
+        document.getElementById("lastFeedTimestamp").textContent =
+          `Last sheet sync: ${ts} (${state.quests.length} entries loaded from STLV_2027_Quest_Roster).`;
+        setSyncStatus("SYNC: SHEET + LOCAL READY");
+        playSoundEvent("ui-tap");
+      } catch (err) {
+        setSyncStatus("SYNC: OFFLINE / CACHED");
+      }
+    }
+
+    function updateCountdown() {
+      const target = new Date("2027-08-04T09:00:00-07:00");
+      const now = new Date();
+      const diffDays = Math.max(0, Math.ceil((target - now) / (1000 * 60 * 60 * 24)));
+      document.getElementById("daysToCon").textContent = `${diffDays} DAYS`;
+    }
+
+    function renderStats() {
+      const doneCount = state.quests.filter(q => q.done).length;
+      const totalCost = state.quests.reduce((sum, q) => sum + (Number(q.cost) || 0), 0);
+      document.getElementById("homeQuestProgress").textContent = `${doneCount} / ${state.quests.length}`;
+      document.getElementById("homeQuestBudget").textContent = `$${totalCost.toLocaleString()}`;
+    }
+
+    function renderQuests() {
+      const listEl = document.getElementById("questList");
+      const qTerm = state.search.trim().toLowerCase();
+
+      const filtered = state.quests.filter(q => {
+        if (state.filter === "open" && q.done) return false;
+        if (state.filter === "done" && !q.done) return false;
+        if (qTerm && !`${q.title} ${q.series} ${q.day} ${q.type}`.toLowerCase().includes(qTerm)) return false;
+        return true;
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="lcars-card"><div class="quest-name">NO MATCHING QUESTS IN BUFFER</div></div>`;
+        renderStats();
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(q => {
+        const avatarHtml = q.headshotUrl
+          ? `<img class="quest-avatar" src="${escapeHtml(q.headshotUrl)}" alt="${escapeHtml(q.guestName || q.title)}" loading="lazy" onerror="this.style.display='none'" />`
+          : `<div class="quest-avatar-placeholder">STLV</div>`;
+
+        return `
+          <div class="quest-item ${q.done ? "completed" : ""}">
+            <input class="quest-check" type="checkbox" ${q.done ? "checked" : ""} data-id="${escapeHtml(q.id)}" aria-label="Toggle ${escapeHtml(q.title)}" />
+            ${avatarHtml}
+            <div>
+              <div class="quest-name">${escapeHtml(q.title)}</div>
+              <div class="quest-meta">
+                <span>SERIES: ${escapeHtml(q.series || "Star Trek")}</span>
+                <span>DAYS: ${escapeHtml(q.day || "TBD")}</span>
+                <span>${escapeHtml(q.type || "")}</span>
+                <span>CREW: ${escapeHtml(q.assignedTo || "Tim & Jared")}</span>
+              </div>
+            </div>
+            <div class="quest-actions">
+              <button class="lcars-pill pill-ghost delete-quest" data-id="${escapeHtml(q.id)}" type="button">REMOVE</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      renderStats();
+    }
+
+    function applyChrome() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.getElementById("themeSelect").value = state.theme;
+      document.getElementById("soundToggleBtn").textContent = `AUDIO: ${state.soundOn ? "ON" : "OFF"}`;
+      document.getElementById("voiceToggleBtn").textContent = `COMPUTER VOICE: ${state.voiceOn ? "ON" : "OFF"}`;
+      document.getElementById("alertBanner").classList.toggle("active", state.redAlert);
+      document.getElementById("authBtn").textContent = currentUser ? "SIGN OUT" : "SIGN IN (GOOGLE)";
+      document.getElementById("crewUserLabel").textContent = currentUser
+        ? `${currentUser.displayName || currentUser.email} (Firestore Sync Active)`
+        : "Local / Guest Mode (Sign in for live crew sync)";
+    }
+
+    function switchView(viewName) {
+      playSoundEvent("ui-tab");
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.view === viewName);
+      });
+      document.querySelectorAll(".view-section").forEach(sec => {
+        sec.classList.toggle("active", sec.id === `view-${viewName}`);
+      });
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      applyChrome();
+      if (user) {
+        startFirestoreListeners();
+        setSyncStatus("SYNC: FIRESTORE CONNECTED");
+      } else {
+        setSyncStatus("SYNC: LOCAL CACHE");
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      loadLocalState();
+      applyChrome();
+      updateCountdown();
+      renderQuests();
+      playSoundEvent("voice-boot");
+
+      await syncFromSheetFeed();
+
+      document.getElementById("authBtn").addEventListener("click", async () => {
+        playSoundEvent("ui-tap");
+        try {
+          if (currentUser) {
+            await signOut(auth);
+          } else {
+            await signInWithPopup(auth, provider);
+          }
+        } catch (_) {}
+      });
+
+      document.getElementById("themeSelect").addEventListener("change", async (e) => {
+        state.theme = e.target.value;
+        applyChrome();
+        saveLocalState();
+        await pushBridgeStateToFirestore();
+        playSoundEvent("ui-tap");
+      });
+
+      document.getElementById("soundToggleBtn").addEventListener("click", () => {
+        state.soundOn = !state.soundOn;
+        applyChrome();
+        saveLocalState();
+      });
+
+      document.getElementById("voiceToggleBtn").addEventListener("click", () => {
+        state.voiceOn = !state.voiceOn;
+        applyChrome();
+        saveLocalState();
+        playSoundEvent("ui-tap");
+      });
+
+      document.getElementById("alertToggleBtn").addEventListener("click", async () => {
+        state.redAlert = !state.redAlert;
+        applyChrome();
+        saveLocalState();
+        await pushBridgeStateToFirestore();
+        if (state.redAlert) {
+          playSoundEvent("ui-alert");
+          playSoundEvent("voice-alert");
+        }
+      });
+
+      document.getElementById("dismissAlertBtn").addEventListener("click", async () => {
+        state.redAlert = false;
+        applyChrome();
+        saveLocalState();
+        await pushBridgeStateToFirestore();
+        playSoundEvent("ui-tap");
+      });
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchView(btn.dataset.view));
+      });
+
+      document.getElementById("goQuestsBtn").addEventListener("click", () => switchView("quests"));
+      document.getElementById("homeSyncBtn").addEventListener("click", syncFromSheetFeed);
+      document.getElementById("rosterSyncBtn").addEventListener("click", syncFromSheetFeed);
+      document.getElementById("testBeepBtn").addEventListener("click", () => playSoundEvent("ui-tap"));
+      document.getElementById("testVoiceBtn").addEventListener("click", () => playSoundEvent("voice-boot"));
+
+      document.querySelectorAll(".quest-filter").forEach(btn => {
+        btn.addEventListener("click", () => {
+          state.filter = btn.dataset.filter;
+          playSoundEvent("ui-tap");
+          renderQuests();
+        });
+      });
+
+      document.getElementById("questSearch").addEventListener("input", (e) => {
+        state.search = e.target.value;
+        renderQuests();
+      });
+
+      document.getElementById("questForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = document.getElementById("questTitle").value.trim();
+        if (!title) return;
+        const cost = Number(document.getElementById("questCost").value) || 0;
+        const typeText = document.getElementById("questType").value.trim() || `Photo $${cost}`;
+
+        state.quests.unshift({
+          id: `custom-${Date.now()}`,
+          title,
+          guestName: title,
+          series: "Custom Quest",
+          day: document.getElementById("questDay").value.trim() || "TBD",
+          type: typeText,
+          cost,
+          headshotUrl: "",
+          assignedTo: currentUser?.displayName || "Tim & Jared",
+          done: false
+        });
+
+        saveLocalState();
+        await pushQuestsToFirestore();
+        renderQuests();
+        playSoundEvent("ui-tap");
+        e.target.reset();
+      });
+
+      document.getElementById("questList").addEventListener("change", async (e) => {
+        if (e.target.matches(".quest-check")) {
+          const item = state.quests.find(q => q.id === e.target.dataset.id);
+          if (item) {
+            item.done = e.target.checked;
+            saveLocalState();
+            await pushQuestsToFirestore();
+            renderQuests();
+            playSoundEvent("ui-tap");
+          }
+        }
+      });
+
+      document.getElementById("questList").addEventListener("click", async (e) => {
+        const delBtn = e.target.closest(".delete-quest");
+        if (delBtn) {
+          state.quests = state.quests.filter(q => q.id !== delBtn.dataset.id);
+          saveLocalState();
+          await pushQuestsToFirestore();
+          renderQuests();
+          playSoundEvent("ui-tap");
+        }
+      });
+
+      document.getElementById("exportQuestsBtn").addEventListener("click", () => {
+        playSoundEvent("ui-tap");
+        const blob = new Blob([JSON.stringify(state.quests, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "stlv-2027-quest-roster.json";
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    });
+  </script>
+</body>
+</html>
