@@ -249,6 +249,7 @@
     <header class="top-bar">
       <div class="brand-title">USS STLV-2027 // LCARS COMMAND</div>
       <div class="top-controls">
+        <button id="authBtn" class="lcars-pill pill-secondary" type="button">SIGN IN (GOOGLE)</button>
         <button id="syncBtn" class="lcars-pill pill-accent" type="button">SYNC SHEET</button>
         <select id="themeSelect" class="lcars-select" aria-label="Theme">
           <option value="tng">TNG Classic</option>
@@ -275,7 +276,10 @@
         <section id="view-home" class="view-section active">
           <div class="lcars-card">
             <h1 class="card-title">STAR TREK: LAS VEGAS 2027</h1>
-            <p style="margin: 0;">Rio Hotel &amp; Casino &bull; August 4–8, 2027</p>
+            <p style="margin: 0;">
+              Rio Hotel &amp; Casino &bull; August 4–8, 2027 &bull;
+              Crew Link: <strong id="crewLabel">Local Mode</strong>
+            </p>
           </div>
           <div class="grid-3">
             <div class="lcars-card">
@@ -309,14 +313,109 @@
     </div>
   </div>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
     const FEED_URL = "https://script.google.com/macros/s/AKfycbwzDuY35a4yIKmrBXpnwleRodoWex-4w_89UQ8EzFzT1qeul-MVpDS2vV4sH8y93D2jeQ/exec";
-    const KEY = "stlv2027_clean_quests_v2";
+    const KEY = "stlv2027_clean_quests_v3";
+    const THEME_KEY = "stlv2027_clean_theme_v1";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyD4V59Kn-dpf7go0wep6Tgb4FoUKI_45eo",
+      authDomain: "stlv-2027-lcars-bridge.firebaseapp.com",
+      projectId: "stlv-2027-lcars-bridge",
+      storageBucket: "stlv-2027-lcars-bridge.firebasestorage.app",
+      messagingSenderId: "857731480193",
+      appId: "1:857731480193:web:5cb26113be0b157a3a2b80"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const provider = new GoogleAuthProvider();
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let unsubQuests = null;
+    let unsubBridge = null;
     let quests = JSON.parse(localStorage.getItem(KEY) || "[]");
+    let currentTheme = localStorage.getItem(THEME_KEY) || "tng";
     let searchTerm = "";
 
-    function save() {
+    function applyTheme(theme) {
+      currentTheme = theme || "tng";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      document.getElementById("themeSelect").value = currentTheme;
+      localStorage.setItem(THEME_KEY, currentTheme);
+    }
+
+    function saveLocal() {
       localStorage.setItem(KEY, JSON.stringify(quests));
+    }
+
+    function updateAuthUI() {
+      document.getElementById("authBtn").textContent = currentUser ? "SIGN OUT" : "SIGN IN (GOOGLE)";
+      document.getElementById("crewLabel").textContent = currentUser
+        ? `${currentUser.displayName || currentUser.email} (Firestore Live)`
+        : "Local Mode (Sign in for live sync)";
+    }
+
+    async function pushQuests() {
+      if (!currentUser) return;
+      try {
+        await setDoc(doc(db, "stlv2027", "sharedQuests"), {
+          quests,
+          updatedBy: currentUser.email || currentUser.uid,
+          updatedAt: Date.now()
+        });
+      } catch (_) {}
+    }
+
+    async function pushTheme() {
+      if (!currentUser) return;
+      try {
+        await setDoc(doc(db, "stlv2027", "bridgeState"), {
+          theme: currentTheme,
+          updatedBy: currentUser.email || currentUser.uid,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (_) {}
+    }
+
+    function attachListeners() {
+      if (unsubQuests) unsubQuests();
+      if (unsubBridge) unsubBridge();
+
+      unsubQuests = onSnapshot(doc(db, "stlv2027", "sharedQuests"), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (Array.isArray(data.quests) && data.quests.length) {
+          quests = data.quests;
+          saveLocal();
+          render();
+          document.getElementById("syncStatus").textContent = "SYNC: FIRESTORE LIVE";
+        }
+      });
+
+      unsubBridge = onSnapshot(doc(db, "stlv2027", "bridgeState"), (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.theme && data.theme !== currentTheme) {
+          applyTheme(data.theme);
+        }
+      });
     }
 
     function decodeText(str) {
@@ -354,9 +453,10 @@
 
         const customItems = quests.filter(q => String(q.id).startsWith("custom-"));
         quests = [...customItems, ...sheetItems];
-        save();
+        saveLocal();
+        await pushQuests();
         render();
-        statusEl.textContent = `SYNC: ${quests.length} QUESTS LOADED`;
+        statusEl.textContent = currentUser ? "SYNC: FIRESTORE LIVE" : `SYNC: ${quests.length} QUESTS LOADED`;
       } catch (err) {
         statusEl.textContent = "SYNC: USING SAVED CACHE";
       }
@@ -389,14 +489,34 @@
       `).join("");
     }
 
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      updateAuthUI();
+      if (user) {
+        attachListeners();
+        pushQuests();
+        document.getElementById("syncStatus").textContent = "SYNC: FIRESTORE LIVE";
+      } else {
+        document.getElementById("syncStatus").textContent = "SYNC: LOCAL CACHE";
+      }
+    });
+
+    document.getElementById("authBtn").addEventListener("click", async () => {
+      try {
+        if (currentUser) await signOut(auth);
+        else await signInWithPopup(auth, provider);
+      } catch (_) {}
+    });
+
     document.getElementById("syncBtn").addEventListener("click", syncFromSheet);
     document.getElementById("qSearch").addEventListener("input", (e) => {
       searchTerm = e.target.value;
       render();
     });
 
-    document.getElementById("themeSelect").addEventListener("change", (e) => {
-      document.documentElement.setAttribute("data-theme", e.target.value);
+    document.getElementById("themeSelect").addEventListener("change", async (e) => {
+      applyTheme(e.target.value);
+      await pushTheme();
     });
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -408,7 +528,7 @@
       });
     });
 
-    document.getElementById("questForm").addEventListener("submit", (e) => {
+    document.getElementById("questForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const title = document.getElementById("qTitle").value.trim();
       if (!title) return;
@@ -421,26 +541,34 @@
         cost,
         done: false
       });
-      save();
+      saveLocal();
+      await pushQuests();
       render();
       e.target.reset();
     });
 
-    document.getElementById("questList").addEventListener("change", (e) => {
+    document.getElementById("questList").addEventListener("change", async (e) => {
       if (e.target.type === "checkbox") {
         const item = quests.find(q => q.id === e.target.dataset.id);
-        if (item) { item.done = e.target.checked; save(); render(); }
+        if (item) {
+          item.done = e.target.checked;
+          saveLocal();
+          await pushQuests();
+          render();
+        }
       }
     });
 
-    document.getElementById("questList").addEventListener("click", (e) => {
+    document.getElementById("questList").addEventListener("click", async (e) => {
       if (e.target.classList.contains("del-btn")) {
         quests = quests.filter(q => q.id !== e.target.dataset.id);
-        save();
+        saveLocal();
+        await pushQuests();
         render();
       }
     });
 
+    applyTheme(currentTheme);
     render();
     syncFromSheet();
   </script>
