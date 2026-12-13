@@ -21,12 +21,28 @@
       --radius-elbow: 44px;
     }
 
+    [data-theme="ds9"] {
+      --lcars-primary: #BB4411;
+      --lcars-secondary: #6688CC;
+      --lcars-accent: #CC6666;
+      --lcars-warm: #FFCC99;
+      --lcars-text: #FF9933;
+    }
+
     [data-theme="voyager"] {
       --lcars-primary: #FFBB33;
       --lcars-secondary: #2288FF;
       --lcars-accent: #55A7FF;
       --lcars-warm: #FB9004;
       --lcars-text: #828CAD;
+    }
+
+    [data-theme="nemesis"] {
+      --lcars-primary: #2255FF;
+      --lcars-secondary: #1111EE;
+      --lcars-accent: #88BBFF;
+      --lcars-warm: #FF8833;
+      --lcars-text: #88BBFF;
     }
 
     [data-theme="picard"] {
@@ -37,6 +53,14 @@
       --lcars-accent: #41C4F7;
       --lcars-warm: #6D748C;
       --lcars-text: #41C4F7;
+    }
+
+    [data-theme="lower-decks"] {
+      --lcars-primary: #FF4400;
+      --lcars-secondary: #FFAA44;
+      --lcars-accent: #FF7700;
+      --lcars-warm: #FFCC99;
+      --lcars-text: #FFEECC;
     }
 
     * { box-sizing: border-box; }
@@ -114,6 +138,26 @@
     .pill-secondary, .nav-btn { background: var(--lcars-secondary); color: #000000; }
     .pill-warm { background: var(--lcars-warm); color: #000000; }
     .pill-alert { background: var(--lcars-alert); color: #FFFFFF; }
+    .pill-ghost {
+      background: #000000;
+      color: var(--lcars-primary);
+      border: 2px solid var(--lcars-primary);
+    }
+
+    .alert-banner {
+      display: none;
+      background: var(--lcars-alert);
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-weight: 700;
+      text-transform: uppercase;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .alert-banner.active { display: flex; }
 
     .sync-badge {
       margin-left: auto;
@@ -251,13 +295,22 @@
       <div class="top-controls">
         <button id="authBtn" class="lcars-pill pill-secondary" type="button">SIGN IN (GOOGLE)</button>
         <button id="syncBtn" class="lcars-pill pill-accent" type="button">SYNC SHEET</button>
+        <button id="alertBtn" class="lcars-pill pill-alert" type="button">RED ALERT</button>
         <select id="themeSelect" class="lcars-select" aria-label="Theme">
           <option value="tng">TNG Classic</option>
+          <option value="ds9">DS9</option>
           <option value="voyager">Voyager</option>
+          <option value="nemesis">First Contact / Nemesis</option>
           <option value="picard">Picard</option>
+          <option value="lower-decks">Lower Decks</option>
         </select>
       </div>
     </header>
+
+    <div id="alertBanner" class="alert-banner" role="alert">
+      <span>RED ALERT // CREW PRIORITY ALERT — ST:LV 2027</span>
+      <button id="standDownBtn" class="lcars-pill pill-ghost" type="button">STAND DOWN</button>
+    </div>
 
     <nav class="nav-strip">
       <button class="nav-btn active" data-view="home" type="button">01 // HOME BRIDGE</button>
@@ -352,6 +405,7 @@
     let unsubBridge = null;
     let quests = JSON.parse(localStorage.getItem(KEY) || "[]");
     let currentTheme = localStorage.getItem(THEME_KEY) || "tng";
+    let redAlert = false;
     let searchTerm = "";
 
     function applyTheme(theme) {
@@ -359,6 +413,11 @@
       document.documentElement.setAttribute("data-theme", currentTheme);
       document.getElementById("themeSelect").value = currentTheme;
       localStorage.setItem(THEME_KEY, currentTheme);
+    }
+
+    function applyAlert(active) {
+      redAlert = Boolean(active);
+      document.getElementById("alertBanner").classList.toggle("active", redAlert);
     }
 
     function saveLocal() {
@@ -383,11 +442,12 @@
       } catch (_) {}
     }
 
-    async function pushTheme() {
+    async function pushBridge() {
       if (!currentUser) return;
       try {
         await setDoc(doc(db, "stlv2027", "bridgeState"), {
           theme: currentTheme,
+          redAlert,
           updatedBy: currentUser.email || currentUser.uid,
           updatedAt: Date.now()
         }, { merge: true });
@@ -412,9 +472,8 @@
       unsubBridge = onSnapshot(doc(db, "stlv2027", "bridgeState"), (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
-        if (data.theme && data.theme !== currentTheme) {
-          applyTheme(data.theme);
-        }
+        if (data.theme && data.theme !== currentTheme) applyTheme(data.theme);
+        if (data.redAlert !== undefined) applyAlert(data.redAlert);
       });
     }
 
@@ -509,6 +568,17 @@
     });
 
     document.getElementById("syncBtn").addEventListener("click", syncFromSheet);
+
+    document.getElementById("alertBtn").addEventListener("click", async () => {
+      applyAlert(!redAlert);
+      await pushBridge();
+    });
+
+    document.getElementById("standDownBtn").addEventListener("click", async () => {
+      applyAlert(false);
+      await pushBridge();
+    });
+
     document.getElementById("qSearch").addEventListener("input", (e) => {
       searchTerm = e.target.value;
       render();
@@ -516,7 +586,7 @@
 
     document.getElementById("themeSelect").addEventListener("change", async (e) => {
       applyTheme(e.target.value);
-      await pushTheme();
+      await pushBridge();
     });
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
